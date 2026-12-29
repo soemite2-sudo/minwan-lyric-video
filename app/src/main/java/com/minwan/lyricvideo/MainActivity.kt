@@ -437,8 +437,7 @@ private fun ExportScreen(
         if (ffmpegPreview.isNotBlank()) {
             Card(colors = CardDefaults.cardColors(containerColor = StudioSurface)) {
                 Text(
-                    "FFmpeg Command:
-$ffmpegPreview",
+                    "FFmpeg Command:\n$ffmpegPreview",
                     modifier = Modifier.padding(12.dp),
                     style = MaterialTheme.typography.bodySmall
                 )
