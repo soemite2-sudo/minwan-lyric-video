@@ -5,6 +5,7 @@ import com.minwan.lyricvideo.model.ProjectState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /**
  * Phase 4: Prepares UTF-8 Myanmar ASS subtitle files & builds FFmpeg commands.
@@ -34,8 +35,10 @@ class VideoExportManager(
 
         val safeTitle = state.title.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "lyric_video" }
         val outputFile = File(exportDir, "${safeTitle}_${w}x${h}.mp4")
+        val audioFile = state.audioUri?.let { copySelectedAudio(it, exportDir) }
+            ?: throw IllegalStateException("ကျေးဇူးပြု၍ အသံဖိုင် ရွေးပါ။")
         val cmd = commandBuilder.buildFfmpegCommand(
-            audioPath = state.audioFileName ?: "audio.mp3",
+            audioPath = audioFile.absolutePath,
             backgroundPath = state.generatedBackgroundPath,
             subtitlePath = subtitleFile.absolutePath,
             outputPath = outputFile.absolutePath,
@@ -44,5 +47,13 @@ class VideoExportManager(
             animation = state.textAnimation
         )
         ExportPlan(subtitleFile, outputFile, cmd)
+    }
+
+    private fun copySelectedAudio(uri: android.net.Uri, exportDir: File): File {
+        val audioFile = File(exportDir, "source_audio")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            audioFile.outputStream().use { output -> input.copyTo(output) }
+        } ?: throw IOException("ရွေးထားသော အသံဖိုင်ကို ဖွင့်မရပါ။")
+        return audioFile
     }
 }

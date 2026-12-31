@@ -212,14 +212,23 @@ fun MinwanLyricVideoApp() {
                     onPrepareExport = {
                         scope.launch {
                             state = state.copy(isExporting = true, exportProgress = 0.25f)
-                            val plan = exportManager.prepareExport(state)
-                            ffmpegPreview = plan.ffmpegCommand
-                            state = state.copy(
-                                isExporting = false,
-                                exportProgress = 1f,
-                                lastOutputPath = plan.outputFile.absolutePath,
-                                statusMessage = "ASS subtitles & FFmpeg command ready"
-                            )
+                            runCatching {
+                                exportManager.prepareExport(state)
+                            }.onSuccess { plan ->
+                                ffmpegPreview = plan.ffmpegCommand
+                                state = state.copy(
+                                    isExporting = false,
+                                    exportProgress = 1f,
+                                    lastOutputPath = plan.outputFile.absolutePath,
+                                    statusMessage = "ASS subtitles & FFmpeg command ready"
+                                )
+                            }.onFailure { error ->
+                                state = state.copy(
+                                    isExporting = false,
+                                    exportProgress = 0f,
+                                    statusMessage = error.message ?: "Export preparation failed"
+                                )
+                            }
                         }
                     }
                 )
